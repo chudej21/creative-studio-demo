@@ -1,39 +1,19 @@
-import gsap from 'gsap';
-import { engine, TRACKS, ARTIST } from './audio.js';
-import { ICON, playIcons, photo } from './fx.js';
+import { engine, TRACKS } from './audio.js';
+import { photo } from './ui.js';
 
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const freq = new Uint8Array(128);
-let seek, dragging = false;
+let dragging = false;
 
 /**
- * Plovoucí přehrávač + napojení všech prvků na stránce:
- *  [data-play-track="i"]  přehraje / pauzne konkrétní track
- *  [data-eng-toggle|next|prev]  ovládání
- *  [data-eng-title] [data-eng-cover] [data-eng-time] [data-eng-progress]  zobrazení stavu
- *  canvas[data-viz="bars|mirror"]  vizualizér
+ * Napojení všech prvků přehrávače (fungují v jakémkoliv okně, i když se okno zavře a znovu otevře):
+ *  [data-play-track="i"]          přehraje / pauzne konkrétní track
+ *  [data-eng-toggle|next|prev]    ovládání
+ *  [data-eng-seek] [data-eng-vol] posuvníky
+ *  [data-eng-title] [data-eng-cover] [data-eng-time] [data-dur]  zobrazení stavu
+ *  canvas[data-viz="bars|mirror"] vizualizér
  */
 export function initPlayer() {
-  const root = document.getElementById('player');
-  root.innerHTML = `
-    <div class="pl__cover" data-eng-cover></div>
-    <div class="pl__meta">
-      <div class="pl__row"><span class="pl__name"><b data-eng-title></b> <span class="pl__artist">${ARTIST}</span></span><span class="pl__time" data-eng-time></span></div>
-      <input class="pl__seek range" type="range" min="0" max="1" step="0.001" value="0" aria-label="Posun ve skladbě" />
-    </div>
-    <div class="pl__ctrls">
-      <button data-eng-prev aria-label="Předchozí">${ICON.prev}</button>
-      <button class="pl__play" data-eng-toggle aria-label="Přehrát / pauza">${playIcons}</button>
-      <button data-eng-next aria-label="Další">${ICON.next}</button>
-    </div>
-    <canvas class="pl__viz" data-viz="mirror" data-bars="18"></canvas>
-    <input class="pl__vol range" type="range" min="0" max="1" step="0.01" value="${engine.volume}" aria-label="Hlasitost" />`;
-
-  seek = root.querySelector('.pl__seek');
-  seek.addEventListener('pointerdown', () => (dragging = true));
-  seek.addEventListener('change', () => { dragging = false; engine.seek(+seek.value * engine.dur); });
-  root.querySelector('.pl__vol').addEventListener('input', (e) => engine.setVolume(+e.target.value));
-
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-play-track],[data-eng-toggle],[data-eng-next],[data-eng-prev]');
     if (!t) return;
@@ -46,15 +26,30 @@ export function initPlayer() {
     else engine.prev();
   });
 
+  document.addEventListener('pointerdown', (e) => { if (e.target.matches?.('[data-eng-seek]')) dragging = true; });
+  document.addEventListener('pointerup', () => { dragging = false; });
+  document.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-eng-seek]')) return;
+    dragging = false;
+    engine.seek(+e.target.value * engine.dur);
+  });
+  document.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-eng-vol]')) return;
+    engine.setVolume(+e.target.value);
+    document.querySelectorAll('[data-eng-vol]').forEach((v) => v !== e.target && (v.value = engine.volume));
+  });
+
   engine.addEventListener('change', syncPlayer);
   syncPlayer();
-  gsap.ticker.add(tick);
+  const loop = () => { tick(); requestAnimationFrame(loop); };
+  loop();
 }
 
 export function syncPlayer() {
   const tr = TRACKS[engine.track];
   document.querySelectorAll('[data-eng-title]').forEach((e) => (e.textContent = tr.title));
   document.querySelectorAll('[data-eng-cover]').forEach((e) => (e.style.backgroundImage = `url(${photo(tr.photo)})`));
+  document.querySelectorAll('[data-eng-vol]').forEach((v) => (v.value = engine.volume));
   document.documentElement.classList.toggle('is-playing', engine.playing);
   document.querySelectorAll('[data-play-track]').forEach((b) => b.classList.toggle('is-current', +b.dataset.playTrack === engine.track));
   document.querySelectorAll('[data-dur]').forEach((e) => {
@@ -67,8 +62,7 @@ function tick() {
   const t = engine.time, d = engine.dur;
   const label = `${fmt(t)} / ${fmt(d)}`;
   document.querySelectorAll('[data-eng-time]').forEach((e) => { if (e.textContent !== label) e.textContent = label; });
-  document.querySelectorAll('[data-eng-progress]').forEach((e) => (e.style.transform = `scaleX(${t / d})`));
-  if (seek && !dragging) seek.value = t / d;
+  if (!dragging) document.querySelectorAll('[data-eng-seek]').forEach((s) => (s.value = t / d));
   drawViz();
 }
 
@@ -78,19 +72,19 @@ function drawViz() {
   const now = performance.now();
   document.querySelectorAll('canvas[data-viz]').forEach((c) => {
     const r = c.getBoundingClientRect();
-    if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
-    const dpr = Math.min(devicePixelRatio, 2);
-    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (!r.width || c.closest('[hidden]')) return;
+    const W = Math.round(r.width), H = Math.round(r.height);
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const x = c.getContext('2d');
     x.clearRect(0, 0, W, H);
-    x.fillStyle = c.dataset.color || getComputedStyle(c).color;
-    const n = +(c.dataset.bars || 48), gap = W / n, mirror = c.dataset.viz === 'mirror';
+    x.fillStyle = getComputedStyle(c).color;
+    // retro „LED“ sloupce: výška se zaokrouhluje na celé dílky
+    const n = +(c.dataset.bars || 32), gap = W / n, seg = 4;
     for (let i = 0; i < n; i++) {
       const v = freq[Math.floor((i / n) * 90)] / 255;
-      const idle = 0.05 + 0.04 * Math.sin(now / 420 + i * 0.55);
+      const idle = 0.06 + 0.04 * Math.sin(now / 420 + i * 0.55);
       const h = Math.max(v, idle) * H;
-      x.fillRect(i * gap, mirror ? (H - h) / 2 : H - h, Math.max(1, gap * 0.55), h);
+      for (let y = 0; y < h; y += seg) x.fillRect(Math.round(i * gap), H - y - seg + 1, Math.max(1, Math.round(gap) - 2), seg - 1);
     }
   });
 }
