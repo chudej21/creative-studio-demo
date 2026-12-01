@@ -1,5 +1,7 @@
 # chudejsem. — music · web · visuals
 
+**Live: https://chudej21.github.io/creative-studio-demo/** — nasazuje se automaticky při každém pushi do `main` (`.github/workflows/deploy.yml`).
+
 Osobní web: hudba (saurus21), weby a vizuály. Tmavý styl, výrazná typografie, přechody mezi stránkami a animace navázané na scroll.
 
 ## Spuštění
