@@ -3,126 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>make loud. — kreativní studio</title>
-  <meta name="description" content="Demo kreativního studia: intro s přepínáním fontů, smooth scroll, scroll animace." />
+  <title>chudejsem. — music · web · visuals</title>
+  <meta name="description" content="chudejsem. — hudba, weby a vizuály." />
+  <meta name="theme-color" content="#070707" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter+Tight:wght@400;600;800&family=Monoton&family=Rock+Salt&family=Rubik+Glitch&family=Syne:wght@800&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
 </head>
-<body class="is-locked">
+<body class="is-booting">
 
   <!-- INTRO -->
   <section class="intro" id="intro" aria-label="Intro">
     <div class="intro__glow"></div>
-    <h1 class="intro__title">
-      <span class="intro__line">ARE YOU READY TO</span>
-      <span class="intro__word" id="introWord">CREATE?</span>
-    </h1>
-    <div class="intro__answers" id="introAnswers">
-      <button class="intro__btn" id="btnYes">YES</button>
-      <button class="intro__btn" id="btnNo">NO</button>
+    <div class="intro__inner">
+      <h1 class="intro__title">
+        <span class="intro__line">ARE YOU READY TO</span>
+        <span class="intro__word" id="introWord">MAKE NOISE?</span>
+      </h1>
+      <div class="intro__answers">
+        <button class="intro__btn" id="btnYes">YES</button>
+        <button class="intro__btn" id="btnNo">NO</button>
+      </div>
+      <p class="intro__no" id="introNo" hidden>fair. come back when you are.</p>
+      <p class="intro__hint">🔊 se zvukem</p>
     </div>
-    <p class="intro__no" id="introNo" hidden>Fair enough. Try again when you are.</p>
   </section>
 
   <!-- HEADER -->
   <header class="header">
-    <a href="#top" class="logo">make loud.</a>
+    <a href="#/" class="logo">chudejsem.</a>
     <nav class="nav" aria-label="Hlavní navigace">
-      <a href="#top" class="is-active"><span data-text="HOME">HOME</span></a>
-      <a href="#work"><span data-text="WORK">WORK</span></a>
-      <a href="#services"><span data-text="SERVICES">SERVICES</span></a>
-      <a href="#team"><span data-text="TEAM">TEAM</span></a>
-      <a href="#contact"><span data-text="CONTACT">CONTACT</span></a>
+      <a href="#/"><span class="roll-wrap"><span class="roll">HOME</span><span class="roll" aria-hidden="true">HOME</span></span></a>
+      <a href="#/music"><span class="roll-wrap"><span class="roll">MUSIC</span><span class="roll" aria-hidden="true">MUSIC</span></span></a>
+      <a href="#/web"><span class="roll-wrap"><span class="roll">WEB</span><span class="roll" aria-hidden="true">WEB</span></span></a>
+      <a href="#/about"><span class="roll-wrap"><span class="roll">ABOUT</span><span class="roll" aria-hidden="true">ABOUT</span></span></a>
+      <a href="#/contact"><span class="roll-wrap"><span class="roll">CONTACT</span><span class="roll" aria-hidden="true">CONTACT</span></span></a>
     </nav>
   </header>
 
-  <main id="top">
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero__glow" id="heroGlow"></div>
-      <h2 class="hero__title">
-        <span class="split">make loud.</span>
-      </h2>
-      <p class="hero__sub">Kreativní produkce · Video · Motion · Brand</p>
-      <span class="hero__scroll">scroll down</span>
-    </section>
+  <main id="app"></main>
 
-    <!-- LAPTOP SHOWREEL -->
-    <section class="reel" id="work">
-      <div class="reel__pin">
-        <div class="laptop" id="laptop">
-          <div class="laptop__screen">
-            <div class="laptop__notch"></div>
-            <canvas id="screenCanvas"></canvas>
-            <div class="laptop__hud">
-              <span id="reelTitle">NEON NIGHTS — music video</span>
-              <span id="reelTime">00:00 / 01:29</span>
-            </div>
-          </div>
-          <div class="laptop__base">
-            <div class="laptop__keys"></div>
-            <div class="laptop__pad"></div>
-          </div>
-        </div>
-        <ol class="reel__list" id="reelList">
-          <li class="is-active">01 Neon Nights</li>
-          <li>02 Orbit</li>
-          <li>03 Static</li>
-          <li>04 Dust</li>
-        </ol>
-      </div>
-    </section>
+  <!-- PŘEHRÁVAČ -->
+  <div class="player" id="player" aria-label="Přehrávač"></div>
 
-    <!-- MARQUEE -->
-    <section class="marquee" id="services" aria-label="Služby">
-      <div class="marquee__track">
-        <span>MUSIC VIDEOS ✶ COMMERCIALS ✶ BRANDING ✶ MOTION DESIGN ✶ PHOTO ✶ CONTENT ✶&nbsp;</span>
-        <span aria-hidden="true">MUSIC VIDEOS ✶ COMMERCIALS ✶ BRANDING ✶ MOTION DESIGN ✶ PHOTO ✶ CONTENT ✶&nbsp;</span>
-      </div>
-    </section>
-
-    <!-- STATEMENT -->
-    <section class="statement">
-      <p class="reveal-words">We don't make content. We make things people can't stop watching — loud ideas, sharp craft, zero filler.</p>
-    </section>
-
-    <!-- WORK GRID -->
-    <section class="work">
-      <h3 class="section-label">selected work</h3>
-      <ul class="work__list">
-        <li class="work__item" data-hue="14"><span class="work__n">01</span><span class="work__name">Neon Nights</span><span class="work__type">Music video</span></li>
-        <li class="work__item" data-hue="200"><span class="work__n">02</span><span class="work__name">Orbit</span><span class="work__type">Commercial</span></li>
-        <li class="work__item" data-hue="50"><span class="work__n">03</span><span class="work__name">Static</span><span class="work__type">Brand film</span></li>
-        <li class="work__item" data-hue="320"><span class="work__n">04</span><span class="work__name">Dust</span><span class="work__type">Documentary</span></li>
-      </ul>
-      <div class="work__preview" id="workPreview"></div>
-    </section>
-
-    <!-- TEAM -->
-    <section class="team" id="team">
-      <h3 class="section-label">team</h3>
-      <div class="team__grid">
-        <div class="team__card"><div class="team__img" style="--h:14"></div><b>Jméno Příjmení</b><span>Director</span></div>
-        <div class="team__card"><div class="team__img" style="--h:200"></div><b>Jméno Příjmení</b><span>Producer</span></div>
-        <div class="team__card"><div class="team__img" style="--h:50"></div><b>Jméno Příjmení</b><span>DOP</span></div>
-        <div class="team__card"><div class="team__img" style="--h:320"></div><b>Jméno Příjmení</b><span>Motion</span></div>
-      </div>
-    </section>
-
-    <!-- CONTACT -->
-    <footer class="contact" id="contact">
-      <p class="section-label">got an idea?</p>
-      <a class="contact__cta" href="mailto:hello@example.com">let's create.</a>
-      <div class="contact__meta">
-        <span>Praha, CZ</span>
-        <a href="mailto:hello@example.com">hello@example.com</a>
-        <span>© 2026 make loud.</span>
-      </div>
-    </footer>
-  </main>
-
+  <!-- PŘECHODY -->
+  <div class="shutter" id="shutter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i>
+    <div class="shutter__mask"><span class="shutter__label" id="shutterLabel"></span></div>
+  </div>
+  <div class="burn" id="burn" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

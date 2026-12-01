@@ -1,36 +1,49 @@
-# make loud. — creative studio demo
+# chudejsem. — music · web · visuals
 
-Demo webu kreativního studia: tmavý design, výrazná typografie a animace navázané na scroll.
+Osobní web: hudba (saurus21), weby a vizuály. Tmavý styl, výrazná typografie, přechody mezi stránkami a animace navázané na scroll.
 
 ## Spuštění
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # produkční build do dist/
+npm run build    # produkční build do dist/ (relativní cesty – funguje i na GitHub Pages)
 ```
 
-## Co v něm je
+## Stránky
 
-| Sekce | Efekt | Kde v kódu |
-|---|---|---|
-| Intro | „ARE YOU READY TO CREATE?“, slovo přepíná fonty, YES/NO | `main.js` § 2 |
-| Smooth scroll | Lenis napojený na GSAP ticker | `main.js` § 1 |
-| Navigace | Roll efekt při hoveru (text + kopie) | `main.js` § 3, `.roll` v CSS |
-| Hero | Písmena naskočí po jednom, oranžová záře plyne za myší | `main.js` § 4 |
-| Showreel | Sticky sekce, notebook se otevře a přiblíží, projekty se mění podle scrollu | `main.js` § 5, `scenes.js` |
-| Marquee | Nekonečně běžící seznam služeb | CSS `@keyframes marquee` |
-| Statement | Slova se rozsvěcují podle scrollu | `main.js` § 6 |
-| Work | Náhled projektu sleduje kurzor | `main.js` § 7 |
-| Grain | Animované filmové zrno přes celou stránku | `.grain` v CSS |
+| Route | Obsah |
+|---|---|
+| `#/` | hero s portrétem, notebook s přehrávačem, mozaika fotek, služby, práce |
+| `#/music` | tracklist saurus21, velký vizualizér, pás fotek |
+| `#/web` | horizontálně scrollovaný proces (4 kroky), projekty |
+| `#/about` | portrét s clip-path odhalením, text, nástroje |
+| `#/contact` | e-mail a sítě (**doplň vlastní v `src/pages/contact.js`**) |
 
-## Jak to přizpůsobit
+## Efekty a kde jsou
 
-- **Branding:** barvy a fonty jsou v `:root` v `src/style.css`, texty v `index.html`.
-- **Skutečná videa:** v `index.html` nahraď `<canvas id="screenCanvas">` za `<video muted autoplay loop playsinline>`
-  a v `setScene()` v `main.js` přepínej `video.src`. Soubor `scenes.js` pak můžeš smazat.
-- **Fonty v intru:** pole `FONTS` v `main.js`, každý font je potřeba načíst v `<head>`.
+| Efekt | Soubor |
+|---|---|
+| Intro „ARE YOU READY TO MAKE NOISE?“ s přepínáním fontů | `main.js` |
+| Přechod stránek: rolety (shutter) + záblesk filmu (burn) | `main.js` → `shutterIn/shutterOut/flashBurn` |
+| Glitch titulky (RGB rozpad, třes písmen) | `fx.js` → `glitch()`, CSS `.glitch` |
+| Ručně psané popisky, které se nakreslí | `fx.js` → `scribble()`, CSS `.scribble` |
+| Slova se rozsvěcují podle scrollu | `pages/common.js` (`.sp`) |
+| Notebook: otevře se, přiblíží, střídá fotky, REC + ovládání | `pages/home.js` |
+| Mozaika: start zazoomovaný na portrét → celý grid | `pages/home.js` |
+| Horizontální scroll | `pages/web.js` |
+| Plovoucí přehrávač + vizualizéry z Web Audio analyseru | `player.js`, `audio.js` |
+| Roll efekt v menu, vlastní kurzor, filmové zrno | `index.html`, `main.js`, `style.css` |
+
+## Hudba
+
+Tracky jsou v `public/audio/*.mp3`. Nový track = přidej mp3 a řádek do `TRACKS` v `src/audio.js`
+(název, soubor, fotka obalu). Délky se načtou automaticky.
+
+## Fotky
+
+`public/photos/*.jpg` – zmenšené na max. 1400 px a **bez EXIF/GPS metadat**.
 
 ## Stack
 
-[Vite](https://vite.dev) · [GSAP + ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering)
+[Vite](https://vite.dev) · [GSAP + ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering) · Web Audio API
