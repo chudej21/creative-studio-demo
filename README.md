@@ -26,13 +26,14 @@ npm run build    # produkční build do dist/ (relativní cesty – funguje i na
 
 | Efekt | Soubor |
 |---|---|
-| Intro „ARE YOU READY TO MAKE NOISE?“ s přepínáním fontů | `main.js` |
-| Přechod stránek: rolety (shutter) + záblesk filmu (burn) | `main.js` → `shutterIn/shutterOut/flashBurn` |
+| Intro: rádiový tuner – podrž tlačítko, naladí se 102.1 FM a pustí hudba | `main.js` (Intro) |
+| Přechod stránek „páska“: pruhy ze střídavých stran + CRT linka | `main.js` → `tapeIn/tapeOut` |
 | Glitch titulky (RGB rozpad, třes písmen) | `fx.js` → `glitch()`, CSS `.glitch` |
 | Ručně psané popisky, které se nakreslí | `fx.js` → `scribble()`, CSS `.scribble` |
 | Slova se rozsvěcují podle scrollu | `pages/common.js` (`.sp`) |
-| Notebook: otevře se, přiblíží, střídá fotky, REC + ovládání | `pages/home.js` |
-| Mozaika: start zazoomovaný na portrét → celý grid | `pages/home.js` |
+| Gramofon: deska vyjede z obalu, točí se při přehrávání, obal = aktuální track | `pages/home.js` (deck) |
+| Polaroidy přiletí rozházené a poskládají se na nástěnku | `pages/home.js` (pola) |
+| Karty se naklání za kurzorem, CTA se „rozsype“ (scramble) | `fx.js` → `tilt()`, `scramble()` |
 | Horizontální scroll | `pages/web.js` |
 | Plovoucí přehrávač + vizualizéry z Web Audio analyseru | `player.js`, `audio.js` |
 | Roll efekt v menu, vlastní kurzor, filmové zrno | `index.html`, `main.js`, `style.css` |
@@ -44,7 +45,7 @@ Tracky jsou v `public/audio/*.mp3`. Nový track = přidej mp3 a řádek do `TRAC
 
 ## Fotky
 
-`public/photos/*.jpg` – zmenšené na max. 1400 px a **bez EXIF/GPS metadat**.
+`public/photos/*.jpg` – vlastní fotky + `cover-*.jpg` a `banner.jpg` z YouTube kanálu SAURUS21. Zmenšené na max. 1400 px a **bez EXIF/GPS metadat**.
 
 ## Stack
 

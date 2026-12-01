@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { glitch, splitWords, scribble, fontCycle } from '../fx.js';
+import { glitch, splitWords, scribble, scramble, tilt } from '../fx.js';
 
 export const footer = () => `
   <footer class="foot">
@@ -41,12 +41,11 @@ export function mountCommon(app) {
     gsap.from(el, { y: 50, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
 
-  // velké CTA přepíná fonty při hoveru (jako intro)
-  app.querySelectorAll('[data-font-cycle]').forEach((el) => {
-    let stop;
-    el.addEventListener('pointerenter', () => (stop = fontCycle(el, 140)));
-    el.addEventListener('pointerleave', () => stop?.());
-  });
+  // velké CTA se při hoveru „rozsype“ a složí
+  app.querySelectorAll('[data-scramble]').forEach((el) => el.addEventListener('pointerenter', scramble(el)));
+
+  // karty se naklání za kurzorem
+  if (matchMedia('(hover: hover)').matches) app.querySelectorAll('.card').forEach((c) => tilt(c));
 
   return () => stops.forEach((s) => s());
 }
@@ -54,5 +53,5 @@ export function mountCommon(app) {
 export const cta = () => `
   <section class="cta">
     ${scribble('got an idea?', 'cta__hand')}
-    <a href="#/contact" class="cta__big" data-font-cycle>let's make noise.</a>
+    <a href="#/contact" class="cta__big" data-scramble>let's make noise.</a>
   </section>`;

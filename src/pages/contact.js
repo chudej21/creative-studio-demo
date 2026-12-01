@@ -8,7 +8,7 @@ export default {
   title: 'contact — chudejsem.',
   html: () => `
   <section class="contact">
-    <div class="contact__bg"><img src="${photo('city-night')}" alt="" /></div>
+    <div class="contact__bg"><img src="${photo('banner')}" alt="" /></div>
     ${scribble('napiš mi', 'contact__hand')}
     <h1 class="glitch contact__title" data-enter>let's make noise.</h1>
     <a class="contact__mail" href="mailto:${EMAIL}" data-enter-fade>${EMAIL}</a>

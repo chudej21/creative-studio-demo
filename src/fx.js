@@ -2,15 +2,6 @@ import gsap from 'gsap';
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export const FONTS = [
-  "'UnifrakturMaguntia', serif",
-  "'Syne', sans-serif",
-  "'Monoton', cursive",
-  "'Rubik Glitch', sans-serif",
-  "'Archivo Black', sans-serif",
-  "'Rock Salt', cursive",
-  "'Inter Tight', sans-serif",
-];
 
 export const ICON = {
   play: '<svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>',
@@ -54,11 +45,33 @@ export function splitWords(el) {
   return [...el.querySelectorAll('.w')];
 }
 
-/** Přepínání fontů jako v intru. Vrací funkci pro zastavení. */
-export function fontCycle(el, ms = 200) {
-  let i = 0;
-  const id = setInterval(() => { el.style.fontFamily = FONTS[i++ % FONTS.length]; }, ms);
-  return () => { clearInterval(id); el.style.fontFamily = ''; };
+/** „Scramble“ – text se rozsype na náhodné znaky a postupně složí zpátky. */
+export function scramble(el) {
+  const orig = el.textContent;
+  const pool = '!<>-_\\/[]{}=+*^?#01saurus';
+  let raf;
+  return () => {
+    cancelAnimationFrame(raf);
+    let f = 0;
+    const run = () => {
+      el.textContent = [...orig].map((c, i) => (c === ' ' || i < f / 2 ? c : pool[(Math.random() * pool.length) | 0])).join('');
+      if (++f / 2 <= orig.length) raf = requestAnimationFrame(run);
+      else el.textContent = orig;
+    };
+    run();
+  };
+}
+
+/** Karta se naklání za kurzorem (3D tilt). */
+export function tilt(el, max = 8) {
+  const rx = gsap.quickTo(el, 'rotateX', { duration: 0.6, ease: 'power3' });
+  const ry = gsap.quickTo(el, 'rotateY', { duration: 0.6, ease: 'power3' });
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    ry(((e.clientX - r.left) / r.width - 0.5) * max * 2);
+    rx(-((e.clientY - r.top) / r.height - 0.5) * max * 2);
+  });
+  el.addEventListener('pointerleave', () => { rx(0); ry(0); });
 }
 
 /** Glitch titulek – RGB rozpad + třes písmen, náhodně a při hoveru. */

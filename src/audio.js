@@ -4,13 +4,13 @@
 export const ARTIST = 'saurus21';
 
 export const TRACKS = [
-  { title: 'sippin krrra', file: 'sippin-krrra', photo: 'coffee' },
-  { title: 'zapad slunce', file: 'zapad-slunce', photo: 'beach-sun' },
-  { title: 'kratos', file: 'kratos', photo: 'desert' },
-  { title: 'azi dahaka', file: 'azi-dahaka', photo: 'tunnel' },
-  { title: 'reload', file: 'reload', photo: 'crosswalk' },
-  { title: 'solo', file: 'solo', photo: 'city-night' },
-  { title: 'pulec', file: 'pulec', photo: 'waves' },
+  { title: 'sippin krrra', file: 'sippin-krrra', photo: 'cover-sippin' },
+  { title: 'zapad slunce', file: 'zapad-slunce', photo: 'cover-zapad' },
+  { title: 'kratos', file: 'kratos', photo: 'cover-kratos' },
+  { title: 'azi dahaka', file: 'azi-dahaka', photo: 'cover-azi' },
+  { title: 'reload', file: 'reload', photo: 'cover-kratos' },
+  { title: 'solo', file: 'solo', photo: 'portrait-night' },
+  { title: 'pulec', file: 'pulec', photo: 'cover-pulec' },
 ].map((t) => ({ ...t, dur: 0 }));
 
 const src = (i) => `audio/${TRACKS[i].file}.mp3`;

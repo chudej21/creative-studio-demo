@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { engine } from './audio.js';
 import { initPlayer, syncPlayer } from './player.js';
-import { splitChars, fontCycle } from './fx.js';
+import { splitChars } from './fx.js';
 import { footer, mountCommon } from './pages/common.js';
 import home from './pages/home.js';
 import music from './pages/music.js';
@@ -15,7 +15,7 @@ import contact from './pages/contact.js';
 gsap.registerPlugin(ScrollTrigger);
 
 const ROUTES = { '/': home, '/music': music, '/web': web, '/about': about, '/contact': contact };
-const LABELS = { '/': 'chudejsem.', '/music': 'music.', '/web': 'web.', '/about': 'about.', '/contact': 'hello.' };
+const LABELS = { '/': 'home', '/music': 'music', '/web': 'web', '/about': 'about', '/contact': 'hello' };
 const app = document.getElementById('app');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -28,55 +28,46 @@ gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 lenis.stop();
 
-// header se schová při scrollu dolů, ukáže při scrollu nahoru
 const header = document.querySelector('.header');
-lenis.on('scroll', ({ scroll, direction }) => {
-  header.classList.toggle('is-hidden', scroll > 200 && direction === 1);
-});
+lenis.on('scroll', ({ scroll, direction }) => header.classList.toggle('is-hidden', scroll > 200 && direction === 1));
 
 /* ------------------------------------------------------------------
- * Přechody mezi stránkami: rolety (shutter) + záblesk filmu (burn)
+ * Přechod „páska“: vodorovné pruhy se přetočí z obou stran,
+ * uprostřed blikne linka jako zapínání CRT obrazovky
  * ------------------------------------------------------------------ */
-const shutter = document.getElementById('shutter');
-const shutterLabel = document.getElementById('shutterLabel');
-const burn = document.getElementById('burn');
+const tape = document.getElementById('tape');
+const rows = [...tape.querySelectorAll('i')];
+const tapeLabel = document.getElementById('tapeLabel');
 
-function flashBurn() {
-  burn.style.setProperty('--bx', `${20 + Math.random() * 60}%`);
-  burn.style.setProperty('--by', `${20 + Math.random() * 60}%`);
+function tapeIn(label) {
+  tapeLabel.textContent = label;
   return gsap.timeline()
-    .fromTo(burn, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.18, ease: 'power2.out' })
-    .to(burn, { opacity: 0, duration: 0.5, ease: 'power2.in' });
+    .set(tape, { visibility: 'visible' })
+    .fromTo(rows, { xPercent: (i) => (i % 2 ? 101 : -101) }, { xPercent: 0, duration: 0.55, stagger: 0.035, ease: 'expo.inOut' })
+    .fromTo('#crt', { scaleX: 0, scaleY: 1, opacity: 1 }, { scaleX: 1, duration: 0.25, ease: 'expo.out' }, 0.45)
+    .to('#crt', { scaleY: 40, opacity: 0, duration: 0.3, ease: 'power2.in' })
+    .fromTo('.tape__label', { opacity: 0, x: -30, skewX: -12 }, { opacity: 1, x: 0, skewX: 0, duration: 0.4, ease: 'expo.out' }, 0.5);
 }
 
-function shutterIn(label) {
-  shutterLabel.textContent = label;
+function tapeOut() {
   return gsap.timeline()
-    .set(shutter, { visibility: 'visible' })
-    .fromTo('#shutter i', { scaleY: 0, transformOrigin: '50% 100%' }, { scaleY: 1, duration: 0.6, stagger: 0.05, ease: 'expo.inOut' })
-    .add(flashBurn(), 0.35)
-    .fromTo(shutterLabel, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.45, ease: 'expo.out' }, 0.45);
-}
-
-function shutterOut() {
-  return gsap.timeline()
-    .to(shutterLabel, { yPercent: -100, opacity: 0, duration: 0.35, ease: 'expo.in' })
-    .to('#shutter i', { scaleY: 0, transformOrigin: '50% 0%', duration: 0.6, stagger: 0.05, ease: 'expo.inOut' }, 0.15)
-    .set(shutter, { visibility: 'hidden' });
+    .to('.tape__label', { opacity: 0, x: 40, skewX: 12, duration: 0.3, ease: 'expo.in' })
+    .to(rows, { xPercent: (i) => (i % 2 ? -101 : 101), duration: 0.55, stagger: 0.035, ease: 'expo.inOut' }, 0.1)
+    .set(tape, { visibility: 'hidden' });
 }
 
 function enter() {
   const chars = app.querySelectorAll('[data-enter] .ch');
   const fades = app.querySelectorAll('[data-enter-fade]');
-  if (chars.length) gsap.from(chars, { yPercent: 115, rotate: 8, stagger: 0.035, duration: 1.1, ease: 'expo.out' });
-  if (fades.length) gsap.from(fades, { y: 30, opacity: 0, duration: 0.9, delay: 0.4, ease: 'power3.out' });
-  app.querySelectorAll('.hero__scroll, .contact__hand').forEach((s) => setTimeout(() => s.classList.add('is-drawn'), 700));
+  if (chars.length) gsap.from(chars, { yPercent: 115, skewY: 10, stagger: 0.03, duration: 1, ease: 'expo.out' });
+  if (fades.length) gsap.from(fades, { y: 30, opacity: 0, duration: 0.9, delay: 0.35, ease: 'power3.out' });
+  app.querySelectorAll('.hero__scroll, .contact__hand').forEach((s) => setTimeout(() => s.classList.add('is-drawn'), 600));
 }
 
 /* ------------------------------------------------------------------
  * Router (hash) – #/music, #/web …
  * ------------------------------------------------------------------ */
-let ctx, cleanup, busy = false, booted = false;
+let ctx, cleanup, busy = false, booted = false, pending = null;
 const currentPath = () => (ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : '/');
 
 function render(path) {
@@ -95,52 +86,96 @@ function render(path) {
   ScrollTrigger.refresh();
 }
 
-let pending = null;
 async function go(path) {
-  if (busy) { pending = path; return; } // klik během přechodu si zapamatujeme
+  if (busy) { pending = path; return; }
   busy = true;
-  await shutterIn(LABELS[path]);
+  await tapeIn(LABELS[path]);
   render(path);
-  await shutterOut();
+  await tapeOut();
   enter();
   busy = false;
-  if (pending && pending !== path) { const p = pending; pending = null; go(p); }
-  pending = null;
+  const p = pending; pending = null;
+  if (p && p !== path) go(p);
 }
 
 addEventListener('hashchange', () => booted && go(currentPath()));
 render(currentPath());
 
 /* ------------------------------------------------------------------
- * Intro – „ARE YOU READY TO MAKE NOISE?“
+ * Intro – rádiový tuner. Ručička skenuje stanice, podržením se
+ * naladí 102.1 FM a pustí se hudba.
  * ------------------------------------------------------------------ */
 const intro = document.getElementById('intro');
-const stopCycle = fontCycle(document.getElementById('introWord'), reduceMotion ? 1200 : 210);
-gsap.from(splitChars(document.querySelector('.intro__line')), { yPercent: 120, opacity: 0, stagger: 0.025, duration: 0.9, ease: 'expo.out' });
-gsap.from('.intro__word', { yPercent: 80, opacity: 0, duration: 1, delay: 0.3, ease: 'expo.out' });
-gsap.to('.intro__answers', { opacity: 1, delay: 1.5, duration: 0.6 });
+const freqEl = document.getElementById('freq');
+const needle = document.getElementById('needle');
+const ring = document.getElementById('holdRing');
+const RING = 2 * Math.PI * 54;
+const TARGET = 102.1, MIN = 88, MAX = 108;
+const tuner = { f: 92.4, drift: 0, hold: 0 };
+ring.style.strokeDasharray = RING;
 
-document.getElementById('btnYes').addEventListener('click', async () => {
-  stopCycle();
-  engine.play(0); // klik = uživatelské gesto, prohlížeč povolí zvuk
-  await gsap.to('.intro__inner', { yPercent: -30, opacity: 0, duration: 0.5, ease: 'power2.in' });
-  await shutterIn('chudejsem.');
+const scan = () => {
+  if (tuner.hold === 0) {
+    // náhodné „přelaďování“ mezi stanicemi
+    tuner.drift += (Math.random() - 0.5) * 0.06;
+    tuner.drift = gsap.utils.clamp(-0.35, 0.35, tuner.drift);
+    tuner.f = gsap.utils.clamp(MIN, MAX, tuner.f + tuner.drift);
+    if (tuner.f === MIN || tuner.f === MAX) tuner.drift *= -1;
+  }
+  const f = tuner.f + (TARGET - tuner.f) * tuner.hold;
+  freqEl.textContent = f.toFixed(1);
+  needle.style.left = `${((f - MIN) / (MAX - MIN)) * 100}%`;
+  ring.style.strokeDashoffset = RING * (1 - tuner.hold);
+  intro.style.setProperty('--lock', tuner.hold);
+};
+gsap.ticker.add(scan);
+
+splitChars(document.getElementById('introTitle'));
+gsap.from('.intro__inner > *', { y: 30, opacity: 0, stagger: 0.08, duration: 0.9, ease: 'expo.out' });
+gsap.from('#introTitle .ch', { yPercent: 110, stagger: 0.05, duration: 1, delay: 0.3, ease: 'expo.out' });
+
+let holdTween, entered = false;
+const holdBtn = document.getElementById('hold');
+const startHold = (e) => {
+  if (entered) return;
+  e?.preventDefault();
+  engine.ensure(); // AudioContext vznikne v rámci gesta uživatele
+  holdBtn.classList.add('is-holding');
+  holdTween?.kill();
+  holdTween = gsap.to(tuner, { hold: 1, duration: reduceMotion ? 0.3 : 1.2, ease: 'power1.in', onComplete: () => boot(true) });
+};
+const endHold = () => {
+  if (entered) return;
+  holdBtn.classList.remove('is-holding');
+  holdTween?.kill();
+  holdTween = gsap.to(tuner, { hold: 0, duration: 0.5, ease: 'power2.out' });
+};
+holdBtn.addEventListener('pointerdown', startHold);
+['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => holdBtn.addEventListener(ev, endHold));
+holdBtn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) startHold(e); });
+holdBtn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') endHold(); });
+document.getElementById('skip').addEventListener('click', () => boot(false));
+
+async function boot(withSound) {
+  if (entered) return;
+  entered = true;
+  if (withSound) {
+    engine.play(0);
+    intro.classList.add('is-locked');
+    await gsap.to({}, { duration: 0.5 });
+  }
+  await gsap.to('.intro__inner', { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power2.in' });
+  await tapeIn('chudejsem.');
+  gsap.ticker.remove(scan);
   intro.remove();
   document.body.classList.remove('is-booting');
   document.body.classList.add('is-ready');
   lenis.start();
   ScrollTrigger.refresh();
   booted = true;
-  await shutterOut();
+  await tapeOut();
   enter();
-});
-
-document.getElementById('btnNo').addEventListener('click', () => {
-  const no = document.getElementById('introNo');
-  no.hidden = false;
-  gsap.fromTo('.intro__title', { x: -14 }, { x: 0, duration: 0.6, ease: 'elastic.out(1, 0.3)' });
-  gsap.from(no, { opacity: 0, y: 10, duration: 0.4 });
-});
+}
 
 /* ------------------------------------------------------------------
  * Přehrávač + vlastní kurzor

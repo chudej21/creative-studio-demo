@@ -36,7 +36,7 @@ export default {
       ${PROJECTS.map(([t, m, p, href = '#/web']) => `
         <a class="card rv" href="${href}">
           <div class="card__media"><img src="${photo(p)}" alt="" loading="lazy" /></div>
-          <span class="card__rec"><i></i>LIVE</span>
+          <span class="card__tag">zobrazit →</span>
           <div class="card__meta"><b>${t}</b><span>${m}</span></div>
         </a>`).join('')}
     </div>

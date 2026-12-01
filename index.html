@@ -4,28 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>chudejsem. — music · web · visuals</title>
-  <meta name="description" content="chudejsem. — hudba, weby a vizuály." />
+  <meta name="description" content="chudejsem. — hudba (saurus21), weby a vizuály." />
   <meta name="theme-color" content="#070707" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter+Tight:wght@400;600;800&family=Monoton&family=Rock+Salt&family=Rubik+Glitch&family=Syne:wght@800&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&family=JetBrains+Mono:wght@400;700&family=Rock+Salt&display=swap" rel="stylesheet" />
 </head>
 <body class="is-booting">
 
-  <!-- INTRO -->
+  <!-- INTRO: rádiový tuner -->
   <section class="intro" id="intro" aria-label="Intro">
-    <div class="intro__glow"></div>
     <div class="intro__inner">
-      <h1 class="intro__title">
-        <span class="intro__line">ARE YOU READY TO</span>
-        <span class="intro__word" id="introWord">MAKE NOISE?</span>
-      </h1>
-      <div class="intro__answers">
-        <button class="intro__btn" id="btnYes">YES</button>
-        <button class="intro__btn" id="btnNo">NO</button>
+      <p class="intro__top"><span>saurus21</span><i></i><span>chudejsem.</span></p>
+      <div class="freq"><span id="freq">88.0</span><small>FM</small></div>
+      <div class="dial" aria-hidden="true">
+        <div class="dial__scale"></div>
+        <div class="dial__nums"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
+        <i class="dial__needle" id="needle"></i>
       </div>
-      <p class="intro__no" id="introNo" hidden>fair. come back when you are.</p>
-      <p class="intro__hint">🔊 se zvukem</p>
+      <h1 class="intro__title" id="introTitle">tune in.</h1>
+      <button class="hold" id="hold" aria-label="Podrž pro naladění a vstup na web">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" /><circle class="hold__ring" id="holdRing" cx="60" cy="60" r="54" /></svg>
+        <span>hold</span>
+      </button>
+      <p class="intro__hint">podrž tlačítko a nalaď se · 🔊</p>
+      <button class="intro__skip" id="skip">vstoupit bez zvuku →</button>
     </div>
   </section>
 
@@ -46,11 +49,12 @@
   <!-- PŘEHRÁVAČ -->
   <div class="player" id="player" aria-label="Přehrávač"></div>
 
-  <!-- PŘECHODY -->
-  <div class="shutter" id="shutter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i>
-    <div class="shutter__mask"><span class="shutter__label" id="shutterLabel"></span></div>
+  <!-- PŘECHOD: „páska“ -->
+  <div class="tape" id="tape" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    <div class="tape__label"><span class="tape__icon">▶▶</span><span id="tapeLabel"></span></div>
+    <div class="tape__crt" id="crt"></div>
   </div>
-  <div class="burn" id="burn" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
   <div class="cursor" id="cursor" aria-hidden="true"></div>
 
