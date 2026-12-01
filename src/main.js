@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { engine } from './audio.js';
 import { initPlayer, syncPlayer } from './player.js';
-import { splitChars } from './fx.js';
+import { splitChars, magnetic } from './fx.js';
 import { footer, mountCommon } from './pages/common.js';
 import home from './pages/home.js';
 import music from './pages/music.js';
@@ -31,36 +31,57 @@ lenis.stop();
 const header = document.querySelector('.header');
 lenis.on('scroll', ({ scroll, direction }) => header.classList.toggle('is-hidden', scroll > 200 && direction === 1));
 
-/* ------------------------------------------------------------------
- * Přechod „páska“: vodorovné pruhy se přetočí z obou stran,
- * uprostřed blikne linka jako zapínání CRT obrazovky
- * ------------------------------------------------------------------ */
-const tape = document.getElementById('tape');
-const rows = [...tape.querySelectorAll('i')];
-const tapeLabel = document.getElementById('tapeLabel');
+// tenký ukazatel průběhu scrollu
+const progressEl = document.getElementById('progress');
+lenis.on('scroll', ({ progress }) => { progressEl.style.transform = `scaleX(${progress || 0})`; });
 
-function tapeIn(label) {
-  tapeLabel.textContent = label;
+/* ------------------------------------------------------------------
+ * Přechod „vlna“: SVG path se vyklene zespodu a zakryje stránku
+ * (střed vede, okraje dobíhají), odcházející stránka se rozostří.
+ * ------------------------------------------------------------------ */
+const wipe = document.getElementById('wipe');
+const wipePath = document.getElementById('wipePath');
+const wipeName = document.getElementById('wipeName');
+const wipeIdx = document.getElementById('wipeIdx');
+const PATH = {
+  start: 'M 0 100 V 100 Q 50 100 100 100 V 100 z',
+  rise: 'M 0 100 V 55 Q 50 0 100 55 V 100 z',
+  cover: 'M 0 100 V 0 Q 50 0 100 0 V 100 z',
+  cover2: 'M 0 0 V 100 Q 50 100 100 100 V 0 z',
+  lift: 'M 0 0 V 45 Q 50 100 100 45 V 0 z',
+  gone: 'M 0 0 V 0 Q 50 0 100 0 V 0 z',
+};
+const ORDER = Object.keys(ROUTES);
+
+function wipeIn(label, path = '/') {
+  wipeName.innerHTML = [...label].map((c) => `<span class="ch">${c}</span>`).join('') + '<em class="ch">.</em>';
+  wipeIdx.textContent = `${String(ORDER.indexOf(path) + 1).padStart(2, '0')} / ${String(ORDER.length).padStart(2, '0')}`;
   return gsap.timeline()
-    .set(tape, { visibility: 'visible' })
-    .fromTo(rows, { xPercent: (i) => (i % 2 ? 101 : -101) }, { xPercent: 0, duration: 0.55, stagger: 0.035, ease: 'expo.inOut' })
-    .fromTo('#crt', { scaleX: 0, scaleY: 1, opacity: 1 }, { scaleX: 1, duration: 0.25, ease: 'expo.out' }, 0.45)
-    .to('#crt', { scaleY: 40, opacity: 0, duration: 0.3, ease: 'power2.in' })
-    .fromTo('.tape__label', { opacity: 0, x: -30, skewX: -12 }, { opacity: 1, x: 0, skewX: 0, duration: 0.4, ease: 'expo.out' }, 0.5);
+    .set(wipe, { visibility: 'visible' })
+    .set(wipePath, { attr: { d: PATH.start } })
+    .to(app, { y: -70, opacity: 0.5, filter: 'blur(6px)', duration: 0.8, ease: 'power3.in' }, 0)
+    .to(wipePath, { attr: { d: PATH.rise }, duration: 0.45, ease: 'power3.in' }, 0)
+    .to(wipePath, { attr: { d: PATH.cover }, duration: 0.35, ease: 'power2.out' })
+    .fromTo('#wipeName .ch', { yPercent: 110, filter: 'blur(10px)' }, { yPercent: 0, filter: 'blur(0px)', stagger: 0.03, duration: 0.7, ease: 'expo.out' }, 0.55)
+    .fromTo(wipeIdx, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 0.6);
 }
 
-function tapeOut() {
+function wipeOut() {
   return gsap.timeline()
-    .to('.tape__label', { opacity: 0, x: 40, skewX: 12, duration: 0.3, ease: 'expo.in' })
-    .to(rows, { xPercent: (i) => (i % 2 ? -101 : 101), duration: 0.55, stagger: 0.035, ease: 'expo.inOut' }, 0.1)
-    .set(tape, { visibility: 'hidden' });
+    .to('#wipeName .ch', { yPercent: -110, filter: 'blur(6px)', stagger: 0.02, duration: 0.45, ease: 'expo.in' })
+    .to(wipeIdx, { opacity: 0, duration: 0.25 }, 0)
+    .set(wipePath, { attr: { d: PATH.cover2 } })
+    .to(wipePath, { attr: { d: PATH.lift }, duration: 0.4, ease: 'power3.in' })
+    .to(wipePath, { attr: { d: PATH.gone }, duration: 0.4, ease: 'power2.out' })
+    .fromTo(app, { y: 70, opacity: 0, filter: 'blur(6px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 1, ease: 'expo.out', clearProps: 'transform,filter,opacity' }, '-=0.6')
+    .set(wipe, { visibility: 'hidden' });
 }
 
 function enter() {
   const chars = app.querySelectorAll('[data-enter] .ch');
   const fades = app.querySelectorAll('[data-enter-fade]');
-  if (chars.length) gsap.from(chars, { yPercent: 115, skewY: 10, stagger: 0.03, duration: 1, ease: 'expo.out' });
-  if (fades.length) gsap.from(fades, { y: 30, opacity: 0, duration: 0.9, delay: 0.35, ease: 'power3.out' });
+  if (chars.length) gsap.from(chars, { yPercent: 100, opacity: 0, filter: 'blur(12px)', stagger: 0.035, duration: 1.2, ease: 'expo.out', clearProps: 'filter' });
+  if (fades.length) gsap.from(fades, { y: 24, opacity: 0, filter: 'blur(6px)', duration: 1.1, delay: 0.35, stagger: 0.08, ease: 'expo.out', clearProps: 'filter' });
   app.querySelectorAll('.hero__scroll, .contact__hand').forEach((s) => setTimeout(() => s.classList.add('is-drawn'), 600));
 }
 
@@ -74,6 +95,7 @@ function render(path) {
   const page = ROUTES[path];
   cleanup?.();
   ctx?.revert();
+  gsap.set(app, { clearProps: 'transform,filter,opacity' }); // ať ScrollTrigger měří bez transformace
   app.innerHTML = page.html() + footer();
   document.title = page.title;
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${path}`));
@@ -89,9 +111,9 @@ function render(path) {
 async function go(path) {
   if (busy) { pending = path; return; }
   busy = true;
-  await tapeIn(LABELS[path]);
+  await wipeIn(LABELS[path], path);
   render(path);
-  await tapeOut();
+  await wipeOut();
   enter();
   busy = false;
   const p = pending; pending = null;
@@ -165,15 +187,16 @@ async function boot(withSound) {
     await gsap.to({}, { duration: 0.5 });
   }
   await gsap.to('.intro__inner', { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power2.in' });
-  await tapeIn('chudejsem.');
+  await wipeIn('chudejsem', '/');
   gsap.ticker.remove(scan);
   intro.remove();
   document.body.classList.remove('is-booting');
   document.body.classList.add('is-ready');
   lenis.start();
+  gsap.set(app, { clearProps: 'transform,filter,opacity' });
   ScrollTrigger.refresh();
   booted = true;
-  await tapeOut();
+  await wipeOut();
   enter();
 }
 
@@ -181,17 +204,22 @@ async function boot(withSound) {
  * Přehrávač + vlastní kurzor
  * ------------------------------------------------------------------ */
 initPlayer();
+document.querySelectorAll('.pl__ctrls button, .nav a, .logo').forEach((el) => magnetic(el, 0.3));
 
 if (matchMedia('(hover: hover)').matches) {
+  // kurzor: tečka jde přesně, kroužek líně dobíhá
   const cur = document.getElementById('cursor');
-  const cx = gsap.quickTo(cur, 'x', { duration: 0.25, ease: 'power3' });
-  const cy = gsap.quickTo(cur, 'y', { duration: 0.25, ease: 'power3' });
+  const dot = document.getElementById('cursorDot');
+  const cx = gsap.quickTo(cur, 'x', { duration: 0.5, ease: 'power3' });
+  const cy = gsap.quickTo(cur, 'y', { duration: 0.5, ease: 'power3' });
+  const dx = gsap.quickTo(dot, 'x', { duration: 0.08, ease: 'none' });
+  const dy = gsap.quickTo(dot, 'y', { duration: 0.08, ease: 'none' });
   addEventListener('pointermove', (e) => {
-    cx(e.clientX); cy(e.clientY);
+    cx(e.clientX); cy(e.clientY); dx(e.clientX); dy(e.clientY);
     const t = e.target.closest?.('[data-play-track], [data-eng-toggle]');
     cur.classList.toggle('is-play', !!t);
-    cur.classList.toggle('is-hover', !t && !!e.target.closest?.('a, button, input, .svc__row'));
+    cur.classList.toggle('is-hover', !t && !!e.target.closest?.('a, button, input, .svc__row, .pola__card'));
   });
-  document.addEventListener('pointerleave', () => cur.classList.add('is-out'));
-  document.addEventListener('pointerenter', () => cur.classList.remove('is-out'));
+  document.addEventListener('pointerleave', () => { cur.classList.add('is-out'); dot.classList.add('is-out'); });
+  document.addEventListener('pointerenter', () => { cur.classList.remove('is-out'); dot.classList.remove('is-out'); });
 }

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>chudejsem. — music · web · visuals</title>
   <meta name="description" content="chudejsem. — hudba (saurus21), weby a vizuály." />
-  <meta name="theme-color" content="#070707" />
+  <meta name="theme-color" content="#05070c" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&family=JetBrains+Mono:wght@400;700&family=Rock+Salt&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 </head>
 <body class="is-booting">
 
@@ -49,14 +49,24 @@
   <!-- PŘEHRÁVAČ -->
   <div class="player" id="player" aria-label="Přehrávač"></div>
 
-  <!-- PŘECHOD: „páska“ -->
-  <div class="tape" id="tape" aria-hidden="true">
-    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-    <div class="tape__label"><span class="tape__icon">▶▶</span><span id="tapeLabel"></span></div>
-    <div class="tape__crt" id="crt"></div>
+  <!-- PŘECHOD: zakřivená „vlna“ (SVG path morph) -->
+  <div class="wipe" id="wipe" aria-hidden="true">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="wipeGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1a2b6d" />
+          <stop offset=".5" stop-color="#0b111d" />
+          <stop offset="1" stop-color="#05070c" />
+        </linearGradient>
+      </defs>
+      <path id="wipePath" fill="url(#wipeGrad)" d="M 0 100 V 100 Q 50 100 100 100 V 100 z" />
+    </svg>
+    <div class="wipe__label"><span class="wipe__idx" id="wipeIdx"></span><span class="wipe__name" id="wipeName"></span></div>
   </div>
+  <div class="progress" id="progress" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
   <div class="cursor" id="cursor" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

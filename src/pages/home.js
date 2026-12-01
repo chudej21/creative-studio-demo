@@ -28,6 +28,7 @@ export default {
   html: () => `
   <section class="hero">
     <div class="hero__bg"><img src="${photo('portrait-night')}" alt="" /></div>
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="hero__glow" id="heroGlow"></div>
     <p class="hero__tag" data-enter-fade><span class="mono">102.1 FM</span> · now on air</p>
     <h1 class="glitch hero__title" data-enter>chudejsem.</h1>

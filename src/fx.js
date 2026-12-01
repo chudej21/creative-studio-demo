@@ -78,22 +78,35 @@ export function tilt(el, max = 8) {
 export function glitch(el) {
   splitChars(el);
   el.dataset.text = el.getAttribute('aria-label');
-  let to;
+  // jen jemný chromatický posun při najetí myší – žádné náhodné blikání
   const fire = () => {
     el.classList.remove('is-glitch');
     void el.offsetWidth;
     el.classList.add('is-glitch');
-    setTimeout(() => el.classList.remove('is-glitch'), 420);
+    setTimeout(() => el.classList.remove('is-glitch'), 520);
   };
-  const loop = () => { to = setTimeout(() => { fire(); loop(); }, 2600 + Math.random() * 4200); };
-  loop();
   el.addEventListener('pointerenter', fire);
-  return () => clearTimeout(to);
+  return () => {};
 }
 
-/** Ručně psaný SVG text, který se „nakreslí“ (třída .is-drawn). */
+/** Mono popisek s linkou, který se „odkryje“ (třída .is-drawn). */
 export const scribble = (txt, cls = '') =>
-  `<svg class="scribble ${cls}" viewBox="0 0 ${Math.round(txt.length * 25 + 30)} 66" role="img" aria-label="${esc(txt)}"><text x="12" y="44">${esc(txt)}</text></svg>`;
+  `<span class="scribble ${cls}"><i></i><span>${esc(txt)}</span></span>`;
+
+/** Magnetický prvek – lehce se přitáhne ke kurzoru. */
+export function magnetic(el, strength = 0.35) {
+  if (!matchMedia('(hover: hover)').matches) return;
+  const mx = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3' });
+  const my = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3' });
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    mx((e.clientX - (r.left + r.width / 2)) * strength);
+    my((e.clientY - (r.top + r.height / 2)) * strength);
+  });
+  el.addEventListener('pointerleave', () => {
+    gsap.to(el, { x: 0, y: 0, duration: 0.9, ease: 'elastic.out(1, 0.4)' });
+  });
+}
 
 /** Obrázek, který plave za kurzorem při najetí na položky s data-photo. */
 export function cursorPreview(items, el) {

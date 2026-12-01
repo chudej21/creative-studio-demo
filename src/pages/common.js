@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { glitch, splitWords, scribble, scramble, tilt } from '../fx.js';
+import { glitch, splitWords, scribble, scramble, tilt, magnetic } from '../fx.js';
 
 export const footer = () => `
   <footer class="foot">
@@ -36,10 +36,20 @@ export function mountCommon(app) {
     onEnter: (els) => els.forEach((e) => e.classList.add('is-drawn')),
   });
 
-  // obecné vyjetí prvků
+  // obecné vyjetí prvků – z rozostření
   app.querySelectorAll('.rv').forEach((el) => {
-    gsap.from(el, { y: 50, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
+    gsap.from(el, { y: 40, opacity: 0, filter: 'blur(8px)', duration: 1.2, ease: 'expo.out', clearProps: 'filter', scrollTrigger: { trigger: el, start: 'top 90%' } });
   });
+
+  // obrázky se odkryjí zespodu (clip-path)
+  app.querySelectorAll('.card__media, .hs__img').forEach((el) => {
+    gsap.fromTo(el, { clipPath: 'inset(100% 0% 0% 0%)' }, {
+      clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.out',
+      scrollTrigger: { trigger: el, start: 'top 90%' },
+    });
+  });
+
+  app.querySelectorAll('[data-magnetic], .deck__play, .track__btn, .contact__soc a, .cta__big').forEach((el) => magnetic(el, el.classList.contains('cta__big') ? 0.12 : 0.35));
 
   // velké CTA se při hoveru „rozsype“ a složí
   app.querySelectorAll('[data-scramble]').forEach((el) => el.addEventListener('pointerenter', scramble(el)));
