@@ -2,7 +2,7 @@
 
 **Live: https://chudej21.github.io/creative-studio-demo/** — nasazuje se automaticky při každém pushi do `main` (`.github/workflows/deploy.yml`).
 
-Osobní web: hudba (saurus21), weby a vizuály. Tmavý styl, výrazná typografie, přechody mezi stránkami a animace navázané na scroll.
+Osobní web: hudba (saurus21), weby a vizuály – převlečený do retro operačního systému **chudejsem 98** (šedá 3D okna, modré lišty, tyrkysová plocha, nabídka Start a hlavní panel s hodinami).
 
 ## Spuštění
 
@@ -12,46 +12,36 @@ npm run dev      # http://localhost:5173
 npm run build    # produkční build do dist/ (relativní cesty – funguje i na GitHub Pages)
 ```
 
-## Stránky
+## Jak to funguje
 
-| Route | Obsah |
-|---|---|
-| `#/` | hero s portrétem, notebook s přehrávačem, mozaika fotek, služby, práce |
-| `#/music` | tracklist saurus21, velký vizualizér, pás fotek |
-| `#/web` | horizontálně scrollovaný proces (4 kroky), projekty |
-| `#/about` | portrét s clip-path odhalením, text, nástroje |
-| `#/contact` | e-mail a sítě (**doplň vlastní v `src/pages/contact.js`**) |
+1. **BIOS** – černá obrazovka s výpisem; libovolná klávesa / klik = start se zvukem, „bez zvuku“ = potichu.
+2. **Úvodní obrazovka** s točící se deskou.
+3. **Plocha** – ikony (dvojklik otevře, na mobilu stačí ťuknout), okna jdou přesouvat za lištu, zvětšit dvojklikem, zmenšit do lišty a měnit jim velikost v pravém dolním rohu. Na mobilu jsou okna přes celou obrazovku.
 
-## Efekty a kde jsou
+## Okna (aplikace)
 
-| Efekt | Soubor |
-|---|---|
-| Intro: rádiový tuner – podrž tlačítko, naladí se 102.1 FM a pustí hudba | `main.js` (Intro) |
-| Přechod stránek „vlna“: SVG path morph + rozostření odcházející stránky | `main.js` → `wipeIn/wipeOut` |
-| Nadpisy naskakují z rozostření, jemný chromatický posun při hoveru | `main.js` → `enter()`, `fx.js` → `glitch()` |
-| Mono popisky s linkou, které se odkryjí | `fx.js` → `scribble()` |
-| Magnetická tlačítka, kurzor tečka + kroužek, ukazatel scrollu | `fx.js` → `magnetic()`, `main.js` |
-| Slova se rozsvěcují podle scrollu | `pages/common.js` (`.sp`) |
-| Gramofon: deska vyjede z obalu, točí se při přehrávání, obal = aktuální track | `pages/home.js` (deck) |
-| Polaroidy přiletí rozházené a poskládají se na nástěnku | `pages/home.js` (pola) |
-| Karty se naklání za kurzorem, CTA se „rozsype“ (scramble) | `fx.js` → `tilt()`, `scramble()` |
-| Horizontální scroll | `pages/web.js` |
-| Plovoucí přehrávač + vizualizéry z Web Audio analyseru | `player.js`, `audio.js` |
-| Roll efekt v menu, vlastní kurzor, filmové zrno | `index.html`, `main.js`, `style.css` |
-
-## Barvy
-
-| Token | Hex | Použití |
+| Route | Okno | Soubor |
 |---|---|---|
-| `--bg` | `#05070c` | pozadí (modročerná) |
-| `--surface` | `#0b111d` | plochy |
-| `--fg` | `#e7ecf6` | text |
-| `--muted` | `#7d879c` | vedlejší text |
-| `--accent` | `#4d7cff` | kobaltová – tlačítka, aktivní stav |
-| `--ice` | `#9cc0ff` | ledová – popisky, záře, kurzíva |
-| `--deep` | `#1a2b6d` | hluboká indigo – gradienty, aurora |
+| `#/` | Vítejte – rozcestník, tipy | `src/apps/welcome.js` |
+| `#/music` | Hudba – průzkumník s tracklistem | `src/apps/music.js` |
+| `#/player` | Přehrávač – LCD displej, vizualizér, hlasitost | `src/apps/mediaplayer.js` |
+| `#/web` | Průvodce tvorbou webu (4 kroky) + projekty | `src/apps/web.js` |
+| `#/photos` | Fotky – náhledy a prohlížeč | `src/apps/photos.js` |
+| `#/about` | Vlastnosti systému – o mně, služby, nástroje | `src/apps/about.js` |
+| `#/contact` | Nová zpráva – otevře e-mail (**doplň vlastní e-mail a sítě**) | `src/apps/contact.js` |
+| – | Koš (easter egg) | `src/apps/trash.js` |
 
-Písma: Inter Tight (nadpisy), Instrument Serif italic (akcenty), JetBrains Mono (popisky).
+Adresa v prohlížeči sleduje okno v popředí, takže jde poslat odkaz třeba přímo na `#/music`.
+
+## Kód
+
+| Co | Soubor |
+|---|---|
+| BIOS, plocha, nabídka Start, hodiny, routy | `src/main.js` |
+| Správce oken (fokus, tažení, minimalizace, dialogy) | `src/wm.js` |
+| Přehrávání + napojení ovládání (`data-eng-*`) | `src/audio.js`, `src/player.js` |
+| Pixelové ikony (inline SVG) | `src/icons.js` |
+| Vzhled (3D okraje přes `box-shadow` tokeny) | `src/style.css` |
 
 ## Hudba
 
@@ -64,4 +54,4 @@ Tracky jsou v `public/audio/*.mp3`. Nový track = přidej mp3 a řádek do `TRAC
 
 ## Stack
 
-[Vite](https://vite.dev) · [GSAP + ScrollTrigger](https://gsap.com) · [Lenis](https://lenis.darkroom.engineering) · Web Audio API
+[Vite](https://vite.dev) · vanilla JS · Web Audio API · písmo VT323 (BIOS a LCD)

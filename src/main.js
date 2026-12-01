@@ -1,225 +1,195 @@
 import './style.css';
-import Lenis from 'lenis';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { engine } from './audio.js';
+import { engine, TRACKS } from './audio.js';
 import { initPlayer, syncPlayer } from './player.js';
-import { splitChars, magnetic } from './fx.js';
-import { footer, mountCommon } from './pages/common.js';
-import home from './pages/home.js';
-import music from './pages/music.js';
-import web from './pages/web.js';
-import about from './pages/about.js';
-import contact from './pages/contact.js';
+import { createWM } from './wm.js';
+import { IC } from './icons.js';
+import { APPS, DESKTOP, START } from './apps/index.js';
+import { WELCOME_KEY } from './apps/welcome.js';
 
-gsap.registerPlugin(ScrollTrigger);
-
-const ROUTES = { '/': home, '/music': music, '/web': web, '/about': about, '/contact': contact };
-const LABELS = { '/': 'home', '/music': 'music', '/web': 'web', '/about': 'about', '/contact': 'hello' };
-const app = document.getElementById('app');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s) => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(hover: none)');
+const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+const ROUTES = Object.fromEntries(Object.values(APPS).filter((a) => a.route).map((a) => [a.route, a.id]));
+const DEFAULT_TITLE = 'chudejsem 98 — music · web · visuals';
 
 /* ------------------------------------------------------------------
- * Smooth scroll
+ * Správce oken + „systém“, který dostávají aplikace
  * ------------------------------------------------------------------ */
-const lenis = new Lenis({ lerp: 0.09, smoothWheel: !reduceMotion });
-lenis.on('scroll', ScrollTrigger.update);
-gsap.ticker.add((t) => lenis.raf(t * 1000));
-gsap.ticker.lagSmoothing(0);
-lenis.stop();
+const os = {};
+const wm = createWM({
+  layer: $('#wins'),
+  tasks: $('#tasks'),
+  os,
+  onFocus(app) {
+    // adresa a titulek kopírují okno v popředí (bez nového záznamu v historii)
+    document.title = app ? `${app.title} — chudejsem 98` : DEFAULT_TITLE;
+    if (app && !app.route) return;
+    const route = app?.route ?? '/';
+    if (location.hash.slice(1) !== route) history.replaceState(null, '', `#${route}`);
+  },
+});
+Object.assign(os, {
+  open(id, from) {
+    const app = APPS[id];
+    if (!app) return;
+    wm.open(app, from?.getBoundingClientRect?.() ?? from);
+    syncPlayer();
+  },
+  dialog: wm.dialog,
+});
 
-const header = document.querySelector('.header');
-lenis.on('scroll', ({ scroll, direction }) => header.classList.toggle('is-hidden', scroll > 200 && direction === 1));
-
-// tenký ukazatel průběhu scrollu
-const progressEl = document.getElementById('progress');
-lenis.on('scroll', ({ progress }) => { progressEl.style.transform = `scaleX(${progress || 0})`; });
+let booted = false;
+addEventListener('hashchange', () => {
+  const id = ROUTES[location.hash.slice(1)];
+  if (booted && id) os.open(id);
+});
 
 /* ------------------------------------------------------------------
- * Přechod „vlna“: SVG path se vyklene zespodu a zakryje stránku
- * (střed vede, okraje dobíhají), odcházející stránka se rozostří.
+ * Plocha: ikony (klik = výběr, dvojklik = otevřít; na dotyku stačí ťuknout)
  * ------------------------------------------------------------------ */
-const wipe = document.getElementById('wipe');
-const wipePath = document.getElementById('wipePath');
-const wipeName = document.getElementById('wipeName');
-const wipeIdx = document.getElementById('wipeIdx');
-const PATH = {
-  start: 'M 0 100 V 100 Q 50 100 100 100 V 100 z',
-  rise: 'M 0 100 V 55 Q 50 0 100 55 V 100 z',
-  cover: 'M 0 100 V 0 Q 50 0 100 0 V 100 z',
-  cover2: 'M 0 0 V 100 Q 50 100 100 100 V 0 z',
-  lift: 'M 0 0 V 45 Q 50 100 100 45 V 0 z',
-  gone: 'M 0 0 V 0 Q 50 0 100 0 V 0 z',
+const icons = $('#icons');
+icons.innerHTML = DESKTOP.map((id) => `<li><button class="dicon" data-open="${id}">${APPS[id].icon}<span>${APPS[id].label}</span></button></li>`).join('');
+const select = (d) => icons.querySelectorAll('.dicon').forEach((b) => b.classList.toggle('is-sel', b === d));
+icons.addEventListener('click', (e) => {
+  const d = e.target.closest('.dicon');
+  select(d);
+  if (d && touch.matches) os.open(d.dataset.open, d);
+});
+icons.addEventListener('dblclick', (e) => {
+  const d = e.target.closest('.dicon');
+  if (d && !touch.matches) os.open(d.dataset.open, d);
+});
+icons.addEventListener('keydown', (e) => {
+  const d = e.target.closest('.dicon');
+  if (d && e.key === 'Enter') { e.preventDefault(); select(d); os.open(d.dataset.open, d); }
+});
+$('#desktop').addEventListener('pointerdown', (e) => { if (!e.target.closest('.dicon, .win')) select(null); });
+
+/* ------------------------------------------------------------------
+ * Nabídka Start
+ * ------------------------------------------------------------------ */
+const start = $('#start');
+const startBtn = $('#startBtn');
+start.innerHTML = `
+  <div class="start__side" aria-hidden="true"><span>chudejsem<b>98</b></span></div>
+  <ul>
+    ${START.map((id) => `<li><button data-open="${id}">${APPS[id].icon}<span>${APPS[id].label}</span></button></li>`).join('')}
+    <li><hr /></li>
+    <li><button data-open="welcome">${IC.computer}<span>Vítejte</span></button></li>
+    <li><button data-shutdown>${IC.power}<span>Vypnout…</span></button></li>
+  </ul>`;
+const setStart = (on) => {
+  start.hidden = !on;
+  startBtn.setAttribute('aria-expanded', on);
+  if (on) start.querySelector('button').focus();
 };
-const ORDER = Object.keys(ROUTES);
-
-function wipeIn(label, path = '/') {
-  wipeName.innerHTML = [...label].map((c) => `<span class="ch">${c}</span>`).join('') + '<em class="ch">.</em>';
-  wipeIdx.textContent = `${String(ORDER.indexOf(path) + 1).padStart(2, '0')} / ${String(ORDER.length).padStart(2, '0')}`;
-  return gsap.timeline()
-    .set(wipe, { visibility: 'visible' })
-    .set(wipePath, { attr: { d: PATH.start } })
-    .to(app, { y: -70, opacity: 0.5, filter: 'blur(6px)', duration: 0.8, ease: 'power3.in' }, 0)
-    .to(wipePath, { attr: { d: PATH.rise }, duration: 0.45, ease: 'power3.in' }, 0)
-    .to(wipePath, { attr: { d: PATH.cover }, duration: 0.35, ease: 'power2.out' })
-    .fromTo('#wipeName .ch', { yPercent: 110, filter: 'blur(10px)' }, { yPercent: 0, filter: 'blur(0px)', stagger: 0.03, duration: 0.7, ease: 'expo.out' }, 0.55)
-    .fromTo(wipeIdx, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 0.6);
-}
-
-function wipeOut() {
-  return gsap.timeline()
-    .to('#wipeName .ch', { yPercent: -110, filter: 'blur(6px)', stagger: 0.02, duration: 0.45, ease: 'expo.in' })
-    .to(wipeIdx, { opacity: 0, duration: 0.25 }, 0)
-    .set(wipePath, { attr: { d: PATH.cover2 } })
-    .to(wipePath, { attr: { d: PATH.lift }, duration: 0.4, ease: 'power3.in' })
-    .to(wipePath, { attr: { d: PATH.gone }, duration: 0.4, ease: 'power2.out' })
-    .fromTo(app, { y: 70, opacity: 0, filter: 'blur(6px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 1, ease: 'expo.out', clearProps: 'transform,filter,opacity' }, '-=0.6')
-    .set(wipe, { visibility: 'hidden' });
-}
-
-function enter() {
-  const chars = app.querySelectorAll('[data-enter] .ch');
-  const fades = app.querySelectorAll('[data-enter-fade]');
-  if (chars.length) gsap.from(chars, { yPercent: 100, opacity: 0, filter: 'blur(12px)', stagger: 0.035, duration: 1.2, ease: 'expo.out', clearProps: 'filter' });
-  if (fades.length) gsap.from(fades, { y: 24, opacity: 0, filter: 'blur(6px)', duration: 1.1, delay: 0.35, stagger: 0.08, ease: 'expo.out', clearProps: 'filter' });
-  app.querySelectorAll('.hero__scroll, .contact__hand').forEach((s) => setTimeout(() => s.classList.add('is-drawn'), 600));
-}
+startBtn.addEventListener('click', () => setStart(start.hidden));
+document.addEventListener('pointerdown', (e) => { if (!start.hidden && !e.target.closest('#start, #startBtn')) setStart(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !start.hidden) { setStart(false); startBtn.focus(); } });
 
 /* ------------------------------------------------------------------
- * Router (hash) – #/music, #/web …
+ * Společné klikání: [data-open], záložky, vypnutí, klávesnice v seznamech
  * ------------------------------------------------------------------ */
-let ctx, cleanup, busy = false, booted = false, pending = null;
-const currentPath = () => (ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : '/');
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-open]');
+  if (o && !o.classList.contains('dicon')) { setStart(false); os.open(o.dataset.open, o); return; }
 
-function render(path) {
-  const page = ROUTES[path];
-  cleanup?.();
-  ctx?.revert();
-  gsap.set(app, { clearProps: 'transform,filter,opacity' }); // ať ScrollTrigger měří bez transformace
-  app.innerHTML = page.html() + footer();
-  document.title = page.title;
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${path}`));
-  lenis.scrollTo(0, { immediate: true, force: true });
-  window.scrollTo(0, 0);
-  let c1, c2;
-  ctx = gsap.context(() => { c1 = page.mount(app); c2 = mountCommon(app); }, app);
-  cleanup = () => { c1?.(); c2?.(); };
-  syncPlayer();
-  ScrollTrigger.refresh();
-}
-
-async function go(path) {
-  if (busy) { pending = path; return; }
-  busy = true;
-  await wipeIn(LABELS[path], path);
-  render(path);
-  await wipeOut();
-  enter();
-  busy = false;
-  const p = pending; pending = null;
-  if (p && p !== path) go(p);
-}
-
-addEventListener('hashchange', () => booted && go(currentPath()));
-render(currentPath());
-
-/* ------------------------------------------------------------------
- * Intro – rádiový tuner. Ručička skenuje stanice, podržením se
- * naladí 102.1 FM a pustí se hudba.
- * ------------------------------------------------------------------ */
-const intro = document.getElementById('intro');
-const freqEl = document.getElementById('freq');
-const needle = document.getElementById('needle');
-const ring = document.getElementById('holdRing');
-const RING = 2 * Math.PI * 54;
-const TARGET = 102.1, MIN = 88, MAX = 108;
-const tuner = { f: 92.4, drift: 0, hold: 0 };
-ring.style.strokeDasharray = RING;
-
-const scan = () => {
-  if (tuner.hold === 0) {
-    // náhodné „přelaďování“ mezi stanicemi
-    tuner.drift += (Math.random() - 0.5) * 0.06;
-    tuner.drift = gsap.utils.clamp(-0.35, 0.35, tuner.drift);
-    tuner.f = gsap.utils.clamp(MIN, MAX, tuner.f + tuner.drift);
-    if (tuner.f === MIN || tuner.f === MAX) tuner.drift *= -1;
+  const tab = e.target.closest('[role="tab"]');
+  if (tab) {
+    const root = tab.closest('[data-tabs]');
+    root.querySelectorAll(':scope > .tabs__list [role="tab"]').forEach((t) => t.setAttribute('aria-selected', t === tab));
+    root.querySelectorAll(':scope > .tabs__panel').forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.tab));
+    return;
   }
-  const f = tuner.f + (TARGET - tuner.f) * tuner.hold;
-  freqEl.textContent = f.toFixed(1);
-  needle.style.left = `${((f - MIN) / (MAX - MIN)) * 100}%`;
-  ring.style.strokeDashoffset = RING * (1 - tuner.hold);
-  intro.style.setProperty('--lock', tuner.hold);
-};
-gsap.ticker.add(scan);
 
-splitChars(document.getElementById('introTitle'));
-gsap.from('.intro__inner > *', { y: 30, opacity: 0, stagger: 0.08, duration: 0.9, ease: 'expo.out' });
-gsap.from('#introTitle .ch', { yPercent: 110, stagger: 0.05, duration: 1, delay: 0.3, ease: 'expo.out' });
+  if (e.target.closest('[data-shutdown]')) { setStart(false); shutdown(); }
+});
+document.addEventListener('keydown', (e) => {
+  const row = e.target.closest?.('[data-play-track]:not(button)');
+  if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
+});
 
-let holdTween, entered = false;
-const holdBtn = document.getElementById('hold');
-const startHold = (e) => {
-  if (entered) return;
-  e?.preventDefault();
-  engine.ensure(); // AudioContext vznikne v rámci gesta uživatele
-  holdBtn.classList.add('is-holding');
-  holdTween?.kill();
-  holdTween = gsap.to(tuner, { hold: 1, duration: reduceMotion ? 0.3 : 1.2, ease: 'power1.in', onComplete: () => boot(true) });
+async function shutdown() {
+  const v = await os.dialog({ title: 'Vypnout chudejsem 98', icon: 'power', text: 'Opravdu chceš vypnout chudejsem 98?<br />Hudba přestane hrát.', buttons: ['Ano', 'Ne'] });
+  if (v !== 0) return;
+  engine.pause();
+  $('#off').hidden = false;
+  $('#off button').focus();
+}
+$('#off button').addEventListener('click', () => location.reload());
+
+/* ------------------------------------------------------------------
+ * Hlavní panel: hodiny + reproduktor
+ * ------------------------------------------------------------------ */
+const clock = $('#clock');
+const tickClock = () => {
+  const d = new Date();
+  clock.textContent = d.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  clock.title = d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
-const endHold = () => {
-  if (entered) return;
-  holdBtn.classList.remove('is-holding');
-  holdTween?.kill();
-  holdTween = gsap.to(tuner, { hold: 0, duration: 0.5, ease: 'power2.out' });
-};
-holdBtn.addEventListener('pointerdown', startHold);
-['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => holdBtn.addEventListener(ev, endHold));
-holdBtn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) startHold(e); });
-holdBtn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') endHold(); });
-document.getElementById('skip').addEventListener('click', () => boot(false));
+tickClock();
+setInterval(tickClock, 10_000);
+$('#traySound').innerHTML = IC.speaker;
+$('#traySound').addEventListener('click', (e) => os.open('player', e.currentTarget));
+startBtn.insertAdjacentHTML('afterbegin', IC.start);
+
+initPlayer();
+
+/* ------------------------------------------------------------------
+ * Start systému: BIOS → úvodní obrazovka → plocha
+ * ------------------------------------------------------------------ */
+const bootEl = $('#boot');
+const bios = $('#bios');
+const LINES = [
+  '<b>chudejsem BIOS</b> v4.21 · (C) 2026 saurus21 Megatrends, Inc.',
+  '',
+  'CPU: Kreativní jádro @ 102.1 MHz',
+  'Kontrola paměti: 65536K OK',
+  '',
+  `Detekuji hudbu .......... <b>${TRACKS.length} tracků (saurus21)</b>`,
+  'Detekuji weby ........... <b>OK</b>',
+  'Detekuji vizuály ........ <b>OK</b>',
+  'Detekuji nudu ........... <b class="bad">NENALEZENO</b>',
+  'Kafe .................... <b>3× denně</b>',
+  '',
+  'Spouštím chudejsem 98 ...',
+];
+let started = false;
+
+(async () => {
+  for (const l of LINES) {
+    if (started) return;
+    bios.insertAdjacentHTML('beforeend', `${l}\n`);
+    await wait(l ? 130 : 50);
+  }
+  if (!started) $('#prompt').hidden = false;
+})();
+
+const onKey = (e) => { if (e.key !== 'Tab' && !e.target.closest('button')) boot(true); };
+addEventListener('keydown', onKey);
+bootEl.addEventListener('click', (e) => { if (!e.target.closest('#bootMute')) boot(true); });
+$('#bootMute').addEventListener('click', () => boot(false));
+
+function welcomeOn() {
+  try { return localStorage.getItem(WELCOME_KEY) !== '0'; } catch { return true; }
+}
 
 async function boot(withSound) {
-  if (entered) return;
-  entered = true;
-  if (withSound) {
-    engine.play(0);
-    intro.classList.add('is-locked');
-    await gsap.to({}, { duration: 0.5 });
-  }
-  await gsap.to('.intro__inner', { scale: 0.92, opacity: 0, duration: 0.45, ease: 'power2.in' });
-  await wipeIn('chudejsem', '/');
-  gsap.ticker.remove(scan);
-  intro.remove();
+  if (started) return;
+  started = true;
+  removeEventListener('keydown', onKey);
+  if (withSound) engine.ensure(); // AudioContext vznikne v rámci gesta uživatele
+  bootEl.remove();
+  const splash = $('#splash');
+  splash.hidden = false;
+  await wait(1900);
+  splash.remove();
   document.body.classList.remove('is-booting');
-  document.body.classList.add('is-ready');
-  lenis.start();
-  gsap.set(app, { clearProps: 'transform,filter,opacity' });
-  ScrollTrigger.refresh();
   booted = true;
-  await wipeOut();
-  enter();
-}
 
-/* ------------------------------------------------------------------
- * Přehrávač + vlastní kurzor
- * ------------------------------------------------------------------ */
-initPlayer();
-document.querySelectorAll('.pl__ctrls button, .nav a, .logo').forEach((el) => magnetic(el, 0.3));
-
-if (matchMedia('(hover: hover)').matches) {
-  // kurzor: tečka jde přesně, kroužek líně dobíhá
-  const cur = document.getElementById('cursor');
-  const dot = document.getElementById('cursorDot');
-  const cx = gsap.quickTo(cur, 'x', { duration: 0.5, ease: 'power3' });
-  const cy = gsap.quickTo(cur, 'y', { duration: 0.5, ease: 'power3' });
-  const dx = gsap.quickTo(dot, 'x', { duration: 0.08, ease: 'none' });
-  const dy = gsap.quickTo(dot, 'y', { duration: 0.08, ease: 'none' });
-  addEventListener('pointermove', (e) => {
-    cx(e.clientX); cy(e.clientY); dx(e.clientX); dy(e.clientY);
-    const t = e.target.closest?.('[data-play-track], [data-eng-toggle]');
-    cur.classList.toggle('is-play', !!t);
-    cur.classList.toggle('is-hover', !t && !!e.target.closest?.('a, button, input, .svc__row, .pola__card'));
-  });
-  document.addEventListener('pointerleave', () => { cur.classList.add('is-out'); dot.classList.add('is-out'); });
-  document.addEventListener('pointerenter', () => { cur.classList.remove('is-out'); dot.classList.remove('is-out'); });
+  const routeId = ROUTES[location.hash.slice(1)];
+  if (withSound) { engine.play(0); os.open('player'); }
+  if (welcomeOn() || !routeId || routeId === 'welcome') os.open('welcome');
+  if (routeId && routeId !== 'welcome') os.open(routeId);
 }

@@ -3,70 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>chudejsem. — music · web · visuals</title>
-  <meta name="description" content="chudejsem. — hudba (saurus21), weby a vizuály." />
-  <meta name="theme-color" content="#05070c" />
+  <title>chudejsem 98 — music · web · visuals</title>
+  <meta name="description" content="chudejsem 98 — hudba (saurus21), weby a vizuály v retro operačním systému." />
+  <meta name="theme-color" content="#008080" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
 </head>
 <body class="is-booting">
 
-  <!-- INTRO: rádiový tuner -->
-  <section class="intro" id="intro" aria-label="Intro">
-    <div class="intro__inner">
-      <p class="intro__top"><span>saurus21</span><i></i><span>chudejsem.</span></p>
-      <div class="freq"><span id="freq">88.0</span><small>FM</small></div>
-      <div class="dial" aria-hidden="true">
-        <div class="dial__scale"></div>
-        <div class="dial__nums"><span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span></div>
-        <i class="dial__needle" id="needle"></i>
+  <!-- BIOS -->
+  <section class="boot" id="boot" aria-label="Spouštění systému">
+    <div class="boot__badge" aria-hidden="true"><b>c98</b><span>saurus21<br />certified</span></div>
+    <pre class="bios" id="bios" aria-live="polite"></pre>
+    <div class="bios__prompt" id="prompt" hidden>
+      <p>Stiskni libovolnou klávesu pro start se zvukem<span class="blink">_</span></p>
+      <div class="bios__btns">
+        <button id="bootSound">[ spustit se zvukem ]</button>
+        <button id="bootMute">[ bez zvuku ]</button>
       </div>
-      <h1 class="intro__title" id="introTitle">tune in.</h1>
-      <button class="hold" id="hold" aria-label="Podrž pro naladění a vstup na web">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" /><circle class="hold__ring" id="holdRing" cx="60" cy="60" r="54" /></svg>
-        <span>hold</span>
-      </button>
-      <p class="intro__hint">podrž tlačítko a nalaď se · 🔊</p>
-      <button class="intro__skip" id="skip">vstoupit bez zvuku →</button>
     </div>
   </section>
 
-  <!-- HEADER -->
-  <header class="header">
-    <a href="#/" class="logo">chudejsem.</a>
-    <nav class="nav" aria-label="Hlavní navigace">
-      <a href="#/"><span class="roll-wrap"><span class="roll">HOME</span><span class="roll" aria-hidden="true">HOME</span></span></a>
-      <a href="#/music"><span class="roll-wrap"><span class="roll">MUSIC</span><span class="roll" aria-hidden="true">MUSIC</span></span></a>
-      <a href="#/web"><span class="roll-wrap"><span class="roll">WEB</span><span class="roll" aria-hidden="true">WEB</span></span></a>
-      <a href="#/about"><span class="roll-wrap"><span class="roll">ABOUT</span><span class="roll" aria-hidden="true">ABOUT</span></span></a>
-      <a href="#/contact"><span class="roll-wrap"><span class="roll">CONTACT</span><span class="roll" aria-hidden="true">CONTACT</span></span></a>
-    </nav>
-  </header>
+  <!-- ÚVODNÍ OBRAZOVKA -->
+  <section class="splash" id="splash" hidden aria-hidden="true">
+    <div class="splash__logo">
+      <i class="splash__disc"></i>
+      <p><b>chudejsem</b><sup>98</sup></p>
+      <small>music · web · visuals</small>
+    </div>
+    <div class="splash__bar"><i></i></div>
+  </section>
 
-  <main id="app"></main>
+  <!-- PLOCHA -->
+  <main class="desktop" id="desktop" aria-label="Plocha">
+    <ul class="icons" id="icons"></ul>
+    <div class="wins" id="wins"></div>
+  </main>
 
-  <!-- PŘEHRÁVAČ -->
-  <div class="player" id="player" aria-label="Přehrávač"></div>
+  <nav class="start" id="start" hidden aria-label="Nabídka Start"></nav>
 
-  <!-- PŘECHOD: zakřivená „vlna“ (SVG path morph) -->
-  <div class="wipe" id="wipe" aria-hidden="true">
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="wipeGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1a2b6d" />
-          <stop offset=".5" stop-color="#0b111d" />
-          <stop offset="1" stop-color="#05070c" />
-        </linearGradient>
-      </defs>
-      <path id="wipePath" fill="url(#wipeGrad)" d="M 0 100 V 100 Q 50 100 100 100 V 100 z" />
-    </svg>
-    <div class="wipe__label"><span class="wipe__idx" id="wipeIdx"></span><span class="wipe__name" id="wipeName"></span></div>
-  </div>
-  <div class="progress" id="progress" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="cursor" id="cursor" aria-hidden="true"></div>
-  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <footer class="taskbar">
+    <button class="startbtn" id="startBtn" aria-expanded="false" aria-controls="start"><b>Start</b></button>
+    <div class="tasks" id="tasks"></div>
+    <div class="tray">
+      <button id="traySound" aria-label="Otevřít přehrávač"></button>
+      <span id="clock"></span>
+    </div>
+  </footer>
+
+  <!-- VYPNUTO -->
+  <section class="off" id="off" hidden>
+    <p>Teď můžeš bezpečně zavřít tuhle záložku.</p>
+    <button>[ restartovat ]</button>
+  </section>
 
   <script type="module" src="/src/main.js"></script>
 </body>
